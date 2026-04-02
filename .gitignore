@@ -1,5 +1,9 @@
+# Models
+models/
+
 # Model outputs and checkpoints
 output/
+eval_logs/
 *.safetensors
 *.pt
 *.pth
