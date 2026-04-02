@@ -1,0 +1,11 @@
+# Model outputs and checkpoints
+output/
+*.safetensors
+*.pt
+*.pth
+*.bin
+
+# Python
+__pycache__/
+*.pyc
+.venv/

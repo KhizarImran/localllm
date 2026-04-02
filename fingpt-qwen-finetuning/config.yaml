@@ -1,0 +1,49 @@
+# Model and dataset
+model_name: "Qwen/Qwen3.5-0.8B"
+dataset_name: "FinGPT/fingpt-sentiment-train"
+output_dir: "./output/fingpt-qwen35-lora"
+
+# LoRA hyperparameters
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  bias: "none"
+  task_type: "CAUSAL_LM"
+  # Qwen3.5-0.8B uses a hybrid GatedDeltaNet + Gated Attention architecture.
+  # If any of these module names cause a PEFT error, set target_modules to null
+  # and PEFT will auto-detect the correct linear layers.
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+# BitsAndBytes 4-bit NF4 quantization
+bnb:
+  load_in_4bit: true
+  bnb_4bit_quant_type: "nf4"
+  bnb_4bit_compute_dtype: "bfloat16"
+  bnb_4bit_use_double_quant: true  # saves ~0.4 bits/param on top of 4-bit
+
+# Training hyperparameters — tuned for 8 GB VRAM (e.g. RTX 3070/4070)
+# For 24 GB GPU: set per_device_train_batch_size=4, gradient_accumulation_steps=4,
+#                optim=adamw_torch, gradient_checkpointing=false, lora.r=32
+training:
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 16  # effective batch size = 16
+  num_train_epochs: 3
+  learning_rate: 2.0e-4
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.03
+  max_seq_length: 512
+  gradient_checkpointing: true
+  optim: "paged_adamw_8bit"        # halves optimizer state memory vs standard AdamW
+  bf16: true                        # RTX 30xx/40xx support BF16; set false for older GPUs
+  fp16: false
+  logging_steps: 25
+  save_strategy: "epoch"
+  save_total_limit: 2

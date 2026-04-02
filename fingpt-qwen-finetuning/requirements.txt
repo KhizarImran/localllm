@@ -1,0 +1,12 @@
+# NOTE: Qwen3.5 support requires transformers from git main (not yet in stable PyPI)
+# If you see KeyError: 'qwen3.5', ensure this is installed correctly.
+transformers @ git+https://github.com/huggingface/transformers.git@main
+torch>=2.2.0
+bitsandbytes>=0.43.0
+peft>=0.11.0
+accelerate>=0.29.0
+trl>=0.9.0
+datasets>=2.19.0
+PyYAML>=6.0
+scipy
+scikit-learn>=1.3.0
