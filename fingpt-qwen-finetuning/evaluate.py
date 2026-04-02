@@ -24,11 +24,33 @@ Usage:
 """
 
 import argparse
+import sys
+import os
+from datetime import datetime
 import torch
 from datasets import load_dataset
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+
+
+class _Tee:
+    """Write to both stdout and a log file simultaneously."""
+    def __init__(self, log_path: str):
+        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+        self._file = open(log_path, "w", buffering=1)
+        self._stdout = sys.stdout
+
+    def write(self, data):
+        self._stdout.write(data)
+        self._file.write(data)
+
+    def flush(self):
+        self._stdout.flush()
+        self._file.flush()
+
+    def close(self):
+        self._file.close()
 
 
 LABEL_MAP = {0: "negative", 1: "positive", 2: "neutral"}
@@ -197,6 +219,12 @@ def main():
     parser.add_argument("--skip-finetuned", action="store_true", help="Skip fine-tuned model evaluation")
     args = parser.parse_args()
 
+    # Set up logging to file
+    log_path = os.path.join("eval_logs", datetime.now().strftime("%Y-%m-%d_%H-%M-%S") + ".log")
+    tee = _Tee(log_path)
+    sys.stdout = tee
+    print(f"Logging to: {log_path}\n")
+
     # Load dataset
     print(f"Loading zeroshot/twitter-financial-news-sentiment ({args.split} split)...")
     dataset = load_dataset("zeroshot/twitter-financial-news-sentiment", split=args.split)
@@ -226,4 +254,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        if isinstance(sys.stdout, _Tee):
+            sys.stdout.close()
+            sys.stdout = sys.__stdout__
